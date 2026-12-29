@@ -13,6 +13,11 @@ public static class Format
         while (size >= 1024 && unit < units.Length - 1) { size /= 1024; unit++; }
         return unit == 0 ? $"{value} B" : $"{size:0.0} {units[unit]}";
     }
+
+    public static string Duration(long s) =>
+        s >= 3600 ? $"{s / 3600}h {s % 3600 / 60}m"
+        : s >= 60 ? $"{s / 60}m {s % 60}s"
+        : $"{s}s";
 }
 
 public sealed class DownloadRow(DownloadItem item) : ObservableObject
@@ -27,7 +32,7 @@ public sealed class DownloadRow(DownloadItem item) : ObservableObject
     public string Percent => $"{Progress:0}%";
     public string Speed => Item.BytesPerSecond > 0 ? Format.Bytes(Item.BytesPerSecond) + "/s" : "";
     public string Eta => Item.BytesPerSecond > 0 && Item.TotalBytes > 0
-        ? TimeSpan.FromSeconds((Item.TotalBytes - Item.DownloadedBytes) / Item.BytesPerSecond).ToString(@"d\.hh\:mm\:ss")
+        ? Format.Duration((Item.TotalBytes - Item.DownloadedBytes) / Item.BytesPerSecond)
         : "";
     public int Connections => Item.ActiveConnections;
     public string Status => Item.Status switch
