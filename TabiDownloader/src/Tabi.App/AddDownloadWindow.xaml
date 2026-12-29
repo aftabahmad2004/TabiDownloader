@@ -1,0 +1,51 @@
+<Window x:Class="Tabi.App.AddDownloadWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New download" Width="560" SizeToContent="Height" MaxHeight="700" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource Card}" Foreground="White"
+        FontFamily="Segoe UI" FontSize="13">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <TextBlock Style="{StaticResource Label}" Text="URL" Margin="0,0,0,4"/>
+            <TextBox x:Name="UrlBox" TextChanged="UrlChanged"/>
+            <TextBlock Style="{StaticResource Label}" Text="Save to folder"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseClick" Margin="8,0,0,0"/>
+                <TextBox x:Name="FolderBox"/>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="File name"/>
+            <TextBox x:Name="NameBox"/>
+            <UniformGrid Columns="2">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Style="{StaticResource Label}" Text="Connections (1 to 32)"/>
+                    <TextBox x:Name="ThreadsBox"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="Speed limit KB/s (0 = none)"/>
+                    <TextBox x:Name="LimitBox" Text="0"/>
+                </StackPanel>
+            </UniformGrid>
+            <TextBlock Style="{StaticResource Label}" Text="Start at (optional, for example 2027-01-15 02:00)"/>
+            <TextBox x:Name="StartBox"/>
+            <Expander Header="Advanced" Foreground="White" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Label}" Text="User name"/>
+                    <TextBox x:Name="UserBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Password"/>
+                    <PasswordBox x:Name="PasswordBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Cookies"/>
+                    <TextBox x:Name="CookieBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="User-Agent"/>
+                    <TextBox x:Name="AgentBox"/>
+                    <TextBlock Style="{StaticResource Label}" Text="Expected SHA-256"/>
+                    <TextBox x:Name="HashBox"/>
+                </StackPanel>
+            </Expander>
+            <CheckBox x:Name="StartNowBox" Content="Download immediately" IsChecked="True" Foreground="White" Margin="0,14"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" IsCancel="True"/>
+                <Button Content="Start download" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="StartClick" Margin="0,0,0,8"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
