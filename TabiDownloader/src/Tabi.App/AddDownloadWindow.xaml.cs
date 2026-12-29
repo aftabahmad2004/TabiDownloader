@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using Tabi.Core;
 
@@ -9,6 +10,9 @@ namespace Tabi.App;
 public partial class AddDownloadWindow : Window
 {
     private string _suggested = "";
+    private MediaInfo? _info;
+    private bool _infoFailed;
+    private CancellationTokenSource? _lookup;
 
     public DownloadItem? Result { get; private set; }
     public bool StartImmediately => StartNowBox.IsChecked == true;
@@ -20,13 +24,72 @@ public partial class AddDownloadWindow : Window
         ThreadsBox.Text = settings.DefaultThreads.ToString();
         if (TryParse(url, out _)) UrlBox.Text = url;
         UrlBox.Focus();
+        Loaded += async (_, _) => { if (TryParse(UrlBox.Text, out var u) && !LooksLikeFile(u)) await AnalyzeAsync(); };
+        Closed += (_, _) => _lookup?.Cancel();
     }
 
     private static bool TryParse(string text, out Uri uri) =>
         Uri.TryCreate(text.Trim(), UriKind.Absolute, out uri!) && uri.Scheme is "http" or "https";
 
+    private static bool LooksLikeFile(Uri uri) => FileNames.Category(uri.AbsolutePath) != "Other"
+        || Path.GetExtension(uri.AbsolutePath).ToLowerInvariant() is ".bin" or ".dat" or ".img";
+
+    private async void InfoClick(object sender, RoutedEventArgs e) => await AnalyzeAsync();
+
+    private async Task AnalyzeAsync()
+    {
+        if (!TryParse(UrlBox.Text, out var uri)) { Warn("Enter a valid http or https URL."); return; }
+        _lookup?.Cancel();
+        var lookup = _lookup = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        InfoButton.IsEnabled = false;
+        InfoStatus.Text = "Getting video info...";
+        try
+        {
+            var info = await MediaService.GetInfoAsync(uri.AbsoluteUri, lookup.Token);
+            if (lookup != _lookup) return;
+            _info = info;
+            TitleText.Text = info.Title;
+            DetailText.Text = $"{info.Uploader}  {(info.Duration is { } d ? Format.Duration((long)d.TotalSeconds) : "")}";
+            Thumb.Source = info.Thumbnail is { } t && TryParse(t, out var image) ? new BitmapImage(image) : null;
+            QualityBox.ItemsSource = info.Options;
+            QualityBox.SelectedIndex = 0;
+            MediaPanel.Visibility = Visibility.Visible;
+            InfoStatus.Text = "";
+        }
+        catch (OperationCanceledException)
+        {
+            if (lookup == _lookup) InfoStatus.Text = "Timed out. Try again.";
+        }
+        catch (Exception error)
+        {
+            if (lookup != _lookup) return;
+            _infoFailed = true;
+            InfoStatus.Text = $"No video info: {error.Message}\nPress Start again to download it as a plain file.";
+        }
+        finally { if (lookup == _lookup) InfoButton.IsEnabled = true; }
+    }
+
+    private void QualityChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_info is null || QualityBox.SelectedItem is not MediaOption option) return;
+        var title = FileNames.Sanitize(_info.Title);
+        NameBox.Text = title[..Math.Min(title.Length, 150)] + option.Extension;
+    }
+
     private void UrlChanged(object sender, TextChangedEventArgs e)
     {
+        // A new link makes the old video details wrong.
+        _lookup?.Cancel();
+        _lookup = null;
+        InfoButton.IsEnabled = true;
+        InfoStatus.Text = "";
+        _infoFailed = false;
+        if (_info is not null)
+        {
+            _info = null;
+            MediaPanel.Visibility = Visibility.Collapsed;
+            NameBox.Text = _suggested = "";
+        }
         // Follow the URL only while the user has not typed their own name.
         if (NameBox.Text != _suggested || !TryParse(UrlBox.Text, out var uri)) return;
         NameBox.Text = _suggested = FileNames.FromUrl(uri);
@@ -38,12 +101,16 @@ public partial class AddDownloadWindow : Window
         if (dialog.ShowDialog() == true) FolderBox.Text = dialog.FolderName;
     }
 
-    private void StartClick(object sender, RoutedEventArgs e)
+    private async void StartClick(object sender, RoutedEventArgs e)
     {
         if (!TryParse(UrlBox.Text, out var uri)) { Warn("Enter a valid http or https URL."); return; }
         if (!Path.IsPathFullyQualified(FolderBox.Text)) { Warn("Enter a full folder path."); return; }
         if (!int.TryParse(ThreadsBox.Text, out var threads) || threads is < 1 or > 32) { Warn("Connections must be 1 to 32."); return; }
         if (!long.TryParse(LimitBox.Text, out var limit) || limit < 0) { Warn("Speed limit must be 0 or more."); return; }
+
+        // A web page needs its quality chosen first.
+        if (_info is null && !_infoFailed && !LooksLikeFile(uri)) { await AnalyzeAsync(); return; }
+        var option = _info is null ? null : (MediaOption)QualityBox.SelectedItem;
 
         DateTime? start = null;
         if (!string.IsNullOrWhiteSpace(StartBox.Text))
@@ -55,6 +122,8 @@ public partial class AddDownloadWindow : Window
         Result = new DownloadItem
         {
             Url = uri.AbsoluteUri,
+            MediaFormat = option?.Selector,
+            AudioFormat = option?.AudioFormat,
             Folder = FolderBox.Text,
             FileName = string.IsNullOrWhiteSpace(NameBox.Text) ? FileNames.FromUrl(uri) : NameBox.Text,
             Threads = threads,

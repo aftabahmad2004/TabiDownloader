@@ -118,6 +118,7 @@ public sealed class DownloadManager : IDisposable
     {
         File.Delete(item.PartPath);
         File.Delete(item.StatePath);
+        if (Directory.Exists(MediaService.TempFolder(item))) Directory.Delete(MediaService.TempFolder(item), true);
     }
 
     private void Pump()
@@ -143,7 +144,11 @@ public sealed class DownloadManager : IDisposable
     {
         var status = DownloadStatus.Completed;
         string? error = null;
-        try { await _engine.RunAsync(item, ct); }
+        try
+        {
+            if (item.MediaFormat is null) await _engine.RunAsync(item, ct);
+            else await MediaService.DownloadAsync(item, Settings.GlobalSpeedLimit, ct);
+        }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { status = DownloadStatus.Paused; }
         catch (Exception e) { status = DownloadStatus.Failed; error = e.Message; }
 

@@ -87,7 +87,7 @@ public sealed class DownloadEngine
     }
 
     /// <summary>Tags the file as downloaded so Windows SmartScreen still checks it when opened.</summary>
-    private static void MarkFromInternet(string path)
+    internal static void MarkFromInternet(string path)
     {
         if (!OperatingSystem.IsWindows()) return;
         try { File.WriteAllText(path + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n"); }

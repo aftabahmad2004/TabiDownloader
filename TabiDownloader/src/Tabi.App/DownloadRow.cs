@@ -32,7 +32,7 @@ public sealed class DownloadRow(DownloadItem item) : ObservableObject
     public string Percent => $"{Progress:0}%";
     public string Speed => Item.BytesPerSecond > 0 ? Format.Bytes(Item.BytesPerSecond) + "/s" : "";
     public string Eta => Item.BytesPerSecond > 0 && Item.TotalBytes > 0
-        ? Format.Duration((Item.TotalBytes - Item.DownloadedBytes) / Item.BytesPerSecond)
+        ? Format.Duration(Math.Max(0, Item.TotalBytes - Item.DownloadedBytes) / Item.BytesPerSecond)
         : "";
     public int Connections => Item.ActiveConnections;
     public string Status => Item.Status switch

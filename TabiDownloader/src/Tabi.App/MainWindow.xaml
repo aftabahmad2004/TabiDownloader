@@ -185,6 +185,7 @@
                     <TextBox Text="{Binding SpeedLimitKb}"/>
                     <Button Style="{StaticResource PrimaryButton}" Content="Save settings" Command="{Binding SaveSettings}"
                             HorizontalAlignment="Left" Margin="0,16,0,0"/>
+                    <Button Content="Update video engine" Command="{Binding UpdateEngine}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                     <TextBlock Style="{StaticResource Label}" Text="When all downloads finish (this session only)"/>
                     <RadioButton GroupName="done" Content="Do nothing" Foreground="White" IsChecked="{Binding DoNothingWhenDone}"/>
                     <RadioButton GroupName="done" Content="Sleep" Foreground="White" IsChecked="{Binding SleepWhenDone}"/>
@@ -194,8 +195,9 @@
 
             <!-- About -->
             <StackPanel Visibility="{Binding IsAbout, Converter={StaticResource Show}}">
-                <TextBlock Text="Tabi Downloader 0.1.0" FontSize="22"/>
+                <TextBlock Text="Tabi Downloader 0.2.0" FontSize="22"/>
                 <TextBlock Text="A lightweight download manager. No telemetry." Foreground="{StaticResource Muted}" Margin="0,8"/>
+                <Button Content="Open browser extension folder" Command="{Binding OpenExtension}" HorizontalAlignment="Left"/>
             </StackPanel>
         </Grid>
     </DockPanel>

@@ -1,6 +1,6 @@
-# Tabi Downloader 0.1
+# Tabi Downloader 0.2
 
-Windows 10/11 download manager. C#, .NET 10, WPF, SQLite. No NuGet packages.
+Windows 10/11 download manager. C#, .NET 10, WPF, SQLite. No NuGet packages. Video sites use yt-dlp, ffmpeg and Deno, fetched at publish time.
 
 .NET 10 is used instead of .NET 9 because it is the current long-term support release.
 
@@ -37,9 +37,25 @@ The installer needs Inno Setup 6.3 or newer (`installer/tabi.iss`), after publis
 - Sleep or shut down when finished
 - Downloaded files are marked as from the internet, so SmartScreen still checks them
 
+## Video downloads (0.2)
+
+Paste a page link, press **Get video info**, pick a quality or audio only.
+Sites supported are those yt-dlp supports. DRM-protected services do not work.
+Download only what you have the right to download; some sites forbid it in their terms.
+If a site stops working, use **Settings > Update video engine**.
+
+## Browser button (Chrome, Edge, Brave)
+
+1. In the app: **About > Open browser extension folder**.
+2. In the browser open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**.
+3. **Load unpacked** and choose that folder.
+4. Open a video. Click **Download with Tabi**, then allow the browser to open the app.
+
+The bundled ffmpeg build is GPL licensed. Keep that in mind if you distribute the installer.
+
 ## Not built yet
 
-Browser extensions and floating button, video and HLS/DASH detection, FTP, mirror URLs,
+Automatic capture of browser downloads, playlists, FTP, mirror URLs,
 proxy settings (the Windows system proxy is used), toast notifications, priorities,
 light theme, languages, auto update, start with Windows, recycle bin,
 low disk space and network lost alerts, category view and icons, Stop as separate from Pause,

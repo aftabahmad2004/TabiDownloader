@@ -81,6 +81,8 @@ public sealed class MainViewModel : ObservableObject
             if (dialog.ShowDialog() == true) { DefaultFolder = dialog.FolderName; Raise(nameof(DefaultFolder)); }
         });
         SaveSettings = new Command(_ => Save());
+        UpdateEngine = new Command(async _ => MessageBox.Show(await MediaService.UpdateAsync(), "Video engine"));
+        OpenExtension = new Command(_ => Open(Path.Combine(AppContext.BaseDirectory, "extension")));
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         timer.Tick += (_, _) => Refresh();
@@ -105,6 +107,15 @@ public sealed class MainViewModel : ObservableObject
     public ICommand Properties { get; }
     public ICommand Browse { get; }
     public ICommand SaveSettings { get; }
+    public ICommand UpdateEngine { get; }
+    public ICommand OpenExtension { get; }
+    private bool _adding;
+
+    /// <summary>A link sent by the browser extension. The user still confirms it in the dialog.</summary>
+    public void AddFromBrowser(string url)
+    {
+        if (!_adding) ShowAdd(url);
+    }
 
     public string Page
     {
@@ -233,7 +244,11 @@ public sealed class MainViewModel : ObservableObject
     private void ShowAdd(string url)
     {
         var window = new AddDownloadWindow(_manager.Settings, url) { Owner = Application.Current.MainWindow };
-        if (window.ShowDialog() == true && window.Result is { } item)
+        _adding = true;
+        bool? accepted;
+        try { accepted = window.ShowDialog(); }
+        finally { _adding = false; }
+        if (accepted == true && window.Result is { } item)
         {
             _manager.Add(item, window.StartImmediately);
             Page = "Downloads";

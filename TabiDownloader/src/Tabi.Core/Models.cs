@@ -23,6 +23,9 @@ public sealed class DownloadItem
     public string? Error { get; set; }
     public string? Sha256 { get; set; }
     public string? UserAgent { get; set; }
+    /// <summary>yt-dlp format selector. Null means a plain file download.</summary>
+    public string? MediaFormat { get; set; }
+    public string? AudioFormat { get; set; }
 
     // Secrets stay in memory only and are never written to the database.
     [JsonIgnore] public string? UserName { get; set; }

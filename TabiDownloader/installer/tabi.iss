@@ -1,7 +1,7 @@
 [Setup]
 AppId={{9B6F2C51-3D0E-4A7B-9C62-7E1A5D4F8B20}
 AppName=Tabi Downloader
-AppVersion=0.1.0
+AppVersion=0.2.0
 DefaultDirName={autopf}\Tabi Downloader
 DefaultGroupName=Tabi Downloader
 PrivilegesRequired=lowest
@@ -22,6 +22,11 @@ Name: "{autodesktop}\Tabi Downloader"; Filename: "{app}\TabiDownloader.exe"; Tas
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
+
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\tabi"; ValueType: string; ValueData: "URL:Tabi Downloader"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\tabi"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\tabi\shell\open\command"; ValueType: string; ValueData: """{app}\TabiDownloader.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\TabiDownloader.exe"; Description: "Start Tabi Downloader"; Flags: nowait postinstall skipifsilent

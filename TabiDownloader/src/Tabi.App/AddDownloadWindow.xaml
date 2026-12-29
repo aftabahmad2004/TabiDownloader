@@ -8,6 +8,19 @@
         <StackPanel Margin="20">
             <TextBlock Style="{StaticResource Label}" Text="URL" Margin="0,0,0,4"/>
             <TextBox x:Name="UrlBox" TextChanged="UrlChanged"/>
+            <Button x:Name="InfoButton" Content="Get video info" Click="InfoClick" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+            <TextBlock x:Name="InfoStatus" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+            <StackPanel x:Name="MediaPanel" Visibility="Collapsed">
+                <DockPanel>
+                    <Image x:Name="Thumb" Width="160" Height="90" Margin="0,0,12,0"/>
+                    <StackPanel>
+                        <TextBlock x:Name="TitleText" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="54"/>
+                        <TextBlock x:Name="DetailText" Foreground="{StaticResource Muted}"/>
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Style="{StaticResource Label}" Text="Quality"/>
+                <ComboBox x:Name="QualityBox" Foreground="Black" SelectionChanged="QualityChanged"/>
+            </StackPanel>
             <TextBlock Style="{StaticResource Label}" Text="Save to folder"/>
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseClick" Margin="8,0,0,0"/>

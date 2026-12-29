@@ -138,6 +138,27 @@ using (var store = new Store(db))
     Check(store.LoadDownloads().All(x => x.Password is null), "passwords are not persisted");
 }
 
+var info = MediaService.Parse("""{"title":"T","duration":65,"thumbnail":"http://x/a.webp","thumbnails":[{"url":"http://x/a.jpg"}],"formats":[{"height":720,"vcodec":"h264"},{"height":1080,"vcodec":"vp9"},{"vcodec":"none"}]}""");
+Check(info.Options.Select(o => o.Label).SequenceEqual(["Best quality (MP4)", "1080p (MP4)", "720p (MP4)", "Audio only (MP3)", "Audio only (M4A)"])
+      && info.Thumbnail == "http://x/a.jpg", "video info is parsed into quality options");
+
+// Needs yt-dlp and ffmpeg on PATH; skipped where they are missing.
+if (Environment.GetEnvironmentVariable("TABI_MEDIA_TEST") is { } sample)
+{
+    data = File.ReadAllBytes(sample);
+    var found = await MediaService.GetInfoAsync(root + "file.mp4", default);
+    Check(found.Options.Count >= 3, "yt-dlp info from a real run");
+    foreach (var (audio, name) in new (string?, string)[] { (null, "100% video.mp4"), ("mp3", "song.mp3") })
+    {
+        var clip = Item("file.mp4", name);
+        clip.MediaFormat = audio is null ? "bv*+ba/b" : "ba/b";
+        clip.AudioFormat = audio;
+        await MediaService.DownloadAsync(clip, 0, default);
+        Check(File.Exists(clip.FullPath) && clip.FileName == name && clip.TotalBytes > 0
+              && !Directory.Exists(MediaService.TempFolder(clip)), $"yt-dlp download: {name}");
+    }
+}
+
 server.Stop();
 Directory.Delete(dir, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
