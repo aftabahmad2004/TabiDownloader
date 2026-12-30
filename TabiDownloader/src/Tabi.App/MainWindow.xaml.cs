@@ -44,7 +44,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var dark = 1;   // DWMWA_USE_IMMERSIVE_DARK_MODE
+        var dark = Themes.IsLight ? 0 : 1;   // DWMWA_USE_IMMERSIVE_DARK_MODE
         _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, sizeof(int));
     }
 

@@ -49,7 +49,7 @@ public sealed class DownloadManager : IDisposable
     {
         lock (_gate)
         {
-            if (item.Status is DownloadStatus.Completed or DownloadStatus.Downloading) return;
+            if (!_items.Contains(item) || item.Status is DownloadStatus.Completed or DownloadStatus.Downloading) return;
             item.Status = DownloadStatus.Queued;
             item.Error = null;
             _store.Save(item);

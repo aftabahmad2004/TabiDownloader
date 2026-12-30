@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="SelfContained">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -7,7 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TabiDownloader</AssemblyName>
     <ApplicationIcon>tabi.ico</ApplicationIcon>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
+    <!-- Keeps the installer small: the .NET Desktop Runtime is installed once on the PC, not bundled.
+         This overrides the self-contained switch in the build workflow. -->
+    <SelfContained>false</SelfContained>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Tabi.Core\Tabi.Core.csproj" />
@@ -17,21 +20,4 @@
     <Content Include="..\..\extension\**" Link="extension\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- After publishing, fetch the video tools and put them beside the app. -->
-  <Target Name="FetchVideoTools" AfterTargets="Publish">
-    <PropertyGroup>
-      <ToolCache>$(MSBuildProjectDirectory)\obj\tool-cache</ToolCache>
-      <ToolOut>$(PublishDir)tools</ToolOut>
-    </PropertyGroup>
-    <DownloadFile SourceUrl="https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" DestinationFolder="$(ToolOut)" Retries="3" />
-    <DownloadFile SourceUrl="https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip" DestinationFolder="$(ToolCache)" Retries="3" />
-    <DownloadFile SourceUrl="https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip" DestinationFolder="$(ToolCache)" Retries="3" />
-    <Unzip SourceFiles="$(ToolCache)\deno-x86_64-pc-windows-msvc.zip" DestinationFolder="$(ToolOut)" OverwriteReadOnlyFiles="true" />
-    <Unzip SourceFiles="$(ToolCache)\ffmpeg-master-latest-win64-gpl.zip" DestinationFolder="$(ToolCache)\ffmpeg" OverwriteReadOnlyFiles="true" />
-    <ItemGroup>
-      <FfmpegExe Include="$(ToolCache)\ffmpeg\**\ffmpeg.exe;$(ToolCache)\ffmpeg\**\ffprobe.exe" />
-    </ItemGroup>
-    <Error Condition="'@(FfmpegExe)' == ''" Text="ffmpeg.exe was not found in the download." />
-    <Copy SourceFiles="@(FfmpegExe)" DestinationFolder="$(ToolOut)" />
-  </Target>
 </Project>

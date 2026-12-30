@@ -23,6 +23,7 @@ public sealed class DownloadItem
     public string? Error { get; set; }
     public string? Sha256 { get; set; }
     public string? UserAgent { get; set; }
+    public string? Referrer { get; set; }
     /// <summary>yt-dlp format selector. Null means a plain file download.</summary>
     public string? MediaFormat { get; set; }
     public string? AudioFormat { get; set; }
@@ -48,4 +49,6 @@ public sealed class AppSettings
     public int DefaultThreads { get; set; } = 8;
     /// <summary>Total limit across all downloads, bytes/second. 0 means unlimited.</summary>
     public long GlobalSpeedLimit { get; set; }
+    public bool LightTheme { get; set; }
+    public bool ShowPopups { get; set; } = true;
 }

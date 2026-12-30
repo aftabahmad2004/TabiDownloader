@@ -2,14 +2,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Tabi Downloader" Icon="tabi.ico" Width="1180" Height="720" MinWidth="900" MinHeight="560"
-        Background="{StaticResource Bg}" Foreground="White" FontFamily="Segoe UI" FontSize="13"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}" FontFamily="Segoe UI" FontSize="13"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Show"/>
     </Window.Resources>
     <DockPanel>
         <!-- Header -->
-        <Grid DockPanel.Dock="Top" Height="56" Background="{StaticResource Secondary}">
+        <Grid DockPanel.Dock="Top" Height="56" Background="{DynamicResource Secondary}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
                 <ColumnDefinition Width="Auto"/>
@@ -20,7 +20,7 @@
                 <TextBlock Text="Tabi Downloader" FontSize="16" FontWeight="SemiBold" Margin="10,0" VerticalAlignment="Center"/>
             </StackPanel>
             <TextBlock Grid.Column="1" Text="{Binding TotalSpeed}" FontSize="18" FontWeight="SemiBold"
-                       Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                       Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0">
                 <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBox Width="200" ToolTip="Search by file name"
@@ -29,7 +29,7 @@
         </Grid>
 
         <!-- Sidebar -->
-        <Border DockPanel.Dock="Left" Width="{Binding SidebarWidth}" Background="{StaticResource Secondary}">
+        <Border DockPanel.Dock="Left" Width="{Binding SidebarWidth}" Background="{DynamicResource Secondary}">
             <StackPanel>
                 <Button Content="&#xE700;" FontFamily="Segoe MDL2 Assets" Command="{Binding ToggleSidebar}"
                         Background="Transparent" HorizontalAlignment="Left" Margin="6,6" ToolTip="Collapse menu"/>
@@ -55,37 +55,37 @@
                     <UniformGrid Columns="3">
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
-                                <TextBlock Text="Added today" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Added today" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="{Binding TodayCount}" FontSize="26"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
-                                <TextBlock Text="Downloaded today" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Downloaded today" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="{Binding TodayBytes}" FontSize="26"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
-                                <TextBlock Text="Current speed" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Current speed" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="{Binding TotalSpeed}" FontSize="26"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
-                                <TextBlock Text="Running" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Running" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="{Binding Running}" FontSize="26"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
-                                <TextBlock Text="Completed files" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Completed files" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="{Binding CompletedCount}" FontSize="26"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
-                                <TextBlock Text="Storage used" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="Storage used" Foreground="{DynamicResource Muted}"/>
                                 <TextBlock Text="{Binding StorageUsed}" FontSize="26"/>
                             </StackPanel>
                         </Border>
@@ -106,7 +106,7 @@
                                         <DockPanel Margin="0,5">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Percent}" Width="50" TextAlignment="Right"/>
                                             <ProgressBar DockPanel.Dock="Right" Width="180" Height="6" BorderThickness="0"
-                                                         Background="#333" Foreground="{StaticResource Accent}"
+                                                         Background="{DynamicResource Input}" Foreground="{DynamicResource Accent}"
                                                          Value="{Binding Progress, Mode=OneWay}"/>
                                             <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
                                         </DockPanel>
@@ -152,8 +152,8 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Grid>
-                                        <ProgressBar Height="18" BorderThickness="0" Background="#333"
-                                                     Foreground="{StaticResource Accent}" Value="{Binding Progress, Mode=OneWay}"/>
+                                        <ProgressBar Height="18" BorderThickness="0" Background="{DynamicResource Input}"
+                                                     Foreground="{DynamicResource Accent}" Value="{Binding Progress, Mode=OneWay}"/>
                                         <TextBlock Text="{Binding Percent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Grid>
                                 </DataTemplate>
@@ -183,20 +183,22 @@
                     <TextBox Text="{Binding DefaultThreads}"/>
                     <TextBlock Style="{StaticResource Label}" Text="Total speed limit in KB/s (0 = unlimited)"/>
                     <TextBox Text="{Binding SpeedLimitKb}"/>
+                    <CheckBox Content="Light theme" IsChecked="{Binding LightTheme}" Foreground="{DynamicResource Fg}" Margin="0,14,0,0"/>
+                    <CheckBox Content="Show download popups" IsChecked="{Binding ShowPopups}" Foreground="{DynamicResource Fg}" Margin="0,8,0,0"/>
                     <Button Style="{StaticResource PrimaryButton}" Content="Save settings" Command="{Binding SaveSettings}"
                             HorizontalAlignment="Left" Margin="0,16,0,0"/>
                     <Button Content="Update video engine" Command="{Binding UpdateEngine}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
                     <TextBlock Style="{StaticResource Label}" Text="When all downloads finish (this session only)"/>
-                    <RadioButton GroupName="done" Content="Do nothing" Foreground="White" IsChecked="{Binding DoNothingWhenDone}"/>
-                    <RadioButton GroupName="done" Content="Sleep" Foreground="White" IsChecked="{Binding SleepWhenDone}"/>
-                    <RadioButton GroupName="done" Content="Shut down after 60 seconds" Foreground="White" IsChecked="{Binding ShutdownWhenDone}"/>
+                    <RadioButton GroupName="done" Content="Do nothing" Foreground="{DynamicResource Fg}" IsChecked="{Binding DoNothingWhenDone}"/>
+                    <RadioButton GroupName="done" Content="Sleep" Foreground="{DynamicResource Fg}" IsChecked="{Binding SleepWhenDone}"/>
+                    <RadioButton GroupName="done" Content="Shut down after 60 seconds" Foreground="{DynamicResource Fg}" IsChecked="{Binding ShutdownWhenDone}"/>
                 </StackPanel>
             </ScrollViewer>
 
             <!-- About -->
             <StackPanel Visibility="{Binding IsAbout, Converter={StaticResource Show}}">
-                <TextBlock Text="Tabi Downloader 0.2.0" FontSize="22"/>
-                <TextBlock Text="A lightweight download manager. No telemetry." Foreground="{StaticResource Muted}" Margin="0,8"/>
+                <TextBlock Text="Tabi Downloader 0.3.0" FontSize="22"/>
+                <TextBlock Text="A lightweight download manager. No telemetry." Foreground="{DynamicResource Muted}" Margin="0,8"/>
                 <Button Content="Open browser extension folder" Command="{Binding OpenExtension}" HorizontalAlignment="Left"/>
             </StackPanel>
         </Grid>

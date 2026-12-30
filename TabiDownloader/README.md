@@ -1,6 +1,6 @@
-# Tabi Downloader 0.2
+# Tabi Downloader 0.3
 
-Windows 10/11 download manager. C#, .NET 10, WPF, SQLite. No NuGet packages. Video sites use yt-dlp, ffmpeg and Deno, fetched at publish time.
+Windows 10/11 download manager. C#, .NET 10, WPF, SQLite. No NuGet packages. Needs the .NET 10 Desktop Runtime (Windows offers the download on first start). yt-dlp, ffmpeg and Deno are downloaded from their official GitHub releases on first video use and checked against their published SHA-256.
 
 .NET 10 is used instead of .NET 9 because it is the current long-term support release.
 
@@ -51,13 +51,19 @@ If a site stops working, use **Settings > Update video engine**.
 3. **Load unpacked** and choose that folder.
 4. Open a video. Click **Download with Tabi**, then allow the browser to open the app.
 
-The bundled ffmpeg build is GPL licensed. Keep that in mind if you distribute the installer.
+## New in 0.3
+
+- The extension catches browser downloads over 1 MB; a box asks where to save, then shows progress and "Download complete".
+  If Tabi cannot fetch a file (for example it needs your login), the browser keeps it. Click the extension icon to turn catching off.
+- Playlist links download every video.
+- Light theme and popup switch in Settings.
+- After updating from 0.2, remove the old extension and use **Load unpacked** again.
 
 ## Not built yet
 
-Automatic capture of browser downloads, playlists, FTP, mirror URLs,
-proxy settings (the Windows system proxy is used), toast notifications, priorities,
-light theme, languages, auto update, start with Windows, recycle bin,
+FTP, mirror URLs,
+proxy settings (the Windows system proxy is used), Windows toast notifications, priorities,
+languages, auto update, start with Windows, recycle bin,
 low disk space and network lost alerts, category view and icons, Stop as separate from Pause,
 Browser, Videos, History and Recycle Bin pages, notifications and profile buttons, animations and blur.
 

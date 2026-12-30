@@ -131,6 +131,8 @@ using (var manager = new DownloadManager(new Store(db)))
     Check(slow.Status == DownloadStatus.Paused, "manager pause");
     await manager.RemoveAsync(slow, false);
     Check(!File.Exists(slow.PartPath), "remove deletes partial data");
+    manager.Resume(slow);
+    Check(!manager.Snapshot().Contains(slow), "a removed download cannot be resumed");
 }
 using (var store = new Store(db))
 {
@@ -141,6 +143,22 @@ using (var store = new Store(db))
 var info = MediaService.Parse("""{"title":"T","duration":65,"thumbnail":"http://x/a.webp","thumbnails":[{"url":"http://x/a.jpg"}],"formats":[{"height":720,"vcodec":"h264"},{"height":1080,"vcodec":"vp9"},{"vcodec":"none"}]}""");
 Check(info.Options.Select(o => o.Label).SequenceEqual(["Best quality (MP4)", "1080p (MP4)", "720p (MP4)", "Audio only (MP3)", "Audio only (M4A)"])
       && info.Thumbnail == "http://x/a.jpg", "video info is parsed into quality options");
+
+var list = MediaService.Parse("""{"_type":"playlist","title":"P","entries":[{"title":"one","url":"https://x/1"},{"title":"two","url":"https://x/2"}]}""");
+Check(list.Entries.Count == 2 && list.Options.Any(o => o.Label == "720p (MP4)"), "playlist is parsed");
+Check(ToolInstaller.FindHash(new string('a', 64) + "  yt-dlp\n" + new string('b', 64) + "  yt-dlp.exe\n", "yt-dlp.exe")[0] == 'b'
+      && ToolInstaller.FindHash("Algorithm : SHA256\r\nHash      : " + new string('C', 64) + "\r\nPath : C:\\x\\deno.zip\r\n", "deno.zip")[0] == 'C',
+      "published checksums are read");
+var probed = await BrowserCapture.ProbeAsync(new BrowserRequest(root + "file"), default);
+Check(probed.Ok, "browser download the app can fetch is accepted");
+Check(!(await BrowserCapture.ProbeAsync(new BrowserRequest(root + "missing"), default)).Ok, "browser keeps a download the app cannot fetch");
+
+// Real download of the video tools from GitHub.
+if (Environment.GetEnvironmentVariable("TABI_TOOLS_TEST") is { } toolDir)
+{
+    await ToolInstaller.InstallAsync(toolDir, n => File.Exists(Path.Combine(toolDir, n + ".exe")), null, default);
+    Check(new[] { "yt-dlp.exe", "deno.exe", "ffmpeg.exe", "ffprobe.exe" }.All(n => File.Exists(Path.Combine(toolDir, n))), "video tools download and unpack");
+}
 
 // Needs yt-dlp and ffmpeg on PATH; skipped where they are missing.
 if (Environment.GetEnvironmentVariable("TABI_MEDIA_TEST") is { } sample)

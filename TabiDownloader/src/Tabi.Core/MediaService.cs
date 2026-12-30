@@ -10,21 +10,35 @@ public sealed record MediaOption(string Label, string Selector, string? AudioFor
     public override string ToString() => Label;
 }
 
-public sealed record MediaInfo(string Title, string? Uploader, TimeSpan? Duration, string? Thumbnail, List<MediaOption> Options);
+public sealed record MediaEntry(string Title, string Url);
+
+public sealed record MediaInfo(string Title, string? Uploader, TimeSpan? Duration, string? Thumbnail,
+    List<MediaOption> Options, List<MediaEntry> Entries);
 
 /// <summary>Video and audio sites, handled by the yt-dlp program (with ffmpeg for merging).</summary>
 public static class MediaService
 {
-    public static string ToolFolder { get; } = Path.Combine(AppContext.BaseDirectory, "tools");
+    /// <summary>Downloaded tools live here so they survive app updates.</summary>
+    public static string ToolFolder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TabiDownloader", "tools");
 
-    private static string Exe(string name) => Path.Combine(ToolFolder, OperatingSystem.IsWindows() ? name + ".exe" : name);
-    private static string YtDlp => File.Exists(Exe("yt-dlp")) ? Exe("yt-dlp") : "yt-dlp";
+    /// <summary>Full path of a tool, or null if it is not installed.</summary>
+    private static string? Find(string name)
+    {
+        var file = OperatingSystem.IsWindows() ? name + ".exe" : name;
+        return new[] { ToolFolder, Path.Combine(AppContext.BaseDirectory, "tools") }
+            .Select(folder => Path.Combine(folder, file)).FirstOrDefault(File.Exists);
+    }
+
+    public static Task EnsureToolsAsync(Action<string>? report, CancellationToken ct) => OperatingSystem.IsWindows()
+        ? ToolInstaller.InstallAsync(ToolFolder, name => Find(name) is not null, report, ct)
+        : Task.CompletedTask;
 
     public static string TempFolder(DownloadItem item) => item.PartPath + ".media";
 
     private static ProcessStartInfo Start(IEnumerable<string> extra)
     {
-        var start = new ProcessStartInfo(YtDlp)
+        var start = new ProcessStartInfo(Find("yt-dlp") ?? "yt-dlp")
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -35,8 +49,8 @@ public static class MediaService
         };
         start.Environment["PYTHONIOENCODING"] = "utf-8";
         foreach (var arg in (string[])["--ignore-config", "--no-playlist", "--encoding", "utf-8"]) start.ArgumentList.Add(arg);
-        if (File.Exists(Exe("deno"))) { start.ArgumentList.Add("--js-runtimes"); start.ArgumentList.Add("deno:" + Exe("deno")); }
-        if (File.Exists(Exe("ffmpeg"))) { start.ArgumentList.Add("--ffmpeg-location"); start.ArgumentList.Add(ToolFolder); }
+        if (Find("deno") is { } deno) { start.ArgumentList.Add("--js-runtimes"); start.ArgumentList.Add("deno:" + deno); }
+        if (Find("ffmpeg") is { } ffmpeg) { start.ArgumentList.Add("--ffmpeg-location"); start.ArgumentList.Add(Path.GetDirectoryName(ffmpeg)!); }
         foreach (var arg in extra) start.ArgumentList.Add(arg);
         return start;
     }
@@ -49,7 +63,12 @@ public static class MediaService
         process.OutputDataReceived += (_, e) => { if (e.Data is not null) onLine(e.Data); };
         process.ErrorDataReceived += (_, e) => { if (e.Data?.StartsWith("ERROR:") == true) error = e.Data[6..].Trim(); };
         try { process.Start(); }
-        catch (System.ComponentModel.Win32Exception) { throw new FileNotFoundException("Video engine (yt-dlp) was not found. Reinstall the app."); }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            throw new IOException(Find("yt-dlp") is null
+                ? "Video engine (yt-dlp) is missing. Press Get video info to download it."
+                : $"Windows did not allow the video engine to run: {e.Message}");
+        }
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         try { await process.WaitForExitAsync(ct); }
@@ -65,7 +84,7 @@ public static class MediaService
     public static async Task<MediaInfo> GetInfoAsync(string url, CancellationToken ct)
     {
         var json = new StringBuilder();
-        await RunAsync(["-J", "--", url], line => json.AppendLine(line), ct);
+        await RunAsync(["-J", "--flat-playlist", "--", url], line => json.AppendLine(line), ct);
         return Parse(json.ToString());
     }
 
@@ -95,14 +114,26 @@ public static class MediaService
                 .LastOrDefault(u => u is not null && u.Split('?')[0].EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
                 ?? thumbnail;
 
+        var entries = new List<MediaEntry>();
+        if (Text(root, "_type") == "playlist" && root.TryGetProperty("entries", out var children))
+        {
+            foreach (var child in children.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+                if ((Text(child, "url") ?? Text(child, "webpage_url")) is { } link && link.StartsWith("http"))
+                    entries.Add(new MediaEntry(Text(child, "title") ?? $"video {entries.Count + 1}", link));
+            // A playlist lists no formats, so offer the usual heights.
+            options.InsertRange(1, new[] { 1080, 720, 480 }.Select(h =>
+                new MediaOption($"{h}p (MP4)", $"bv*[height<={h}]+ba/b[height<={h}]", null, ".mp4")));
+        }
+
         var seconds = Number(root, "duration");
         return new MediaInfo(Text(root, "title") ?? "video", Text(root, "uploader"),
-            seconds is null ? null : TimeSpan.FromSeconds(seconds.Value), thumbnail, options);
+            seconds is null ? null : TimeSpan.FromSeconds(seconds.Value), thumbnail, options, entries);
     }
 
     public static async Task DownloadAsync(DownloadItem item, long globalLimit, CancellationToken ct)
     {
         Directory.CreateDirectory(item.Folder);
+        await EnsureToolsAsync(null, ct);
         var stem = Path.GetFileNameWithoutExtension(item.FileName).Replace("%", "%%");
         List<string> args =
         [
@@ -151,6 +182,7 @@ public static class MediaService
 
     public static async Task<string> UpdateAsync()
     {
+        await EnsureToolsAsync(null, CancellationToken.None);
         var last = "";
         await RunAsync(["-U"], line => last = line, CancellationToken.None);
         return last;

@@ -5,8 +5,9 @@
   button.style.cssText = 'position:fixed;z-index:2147483647;display:none;background:#E53935;color:#fff;' +
     'border:0;border-radius:14px;padding:9px 16px;font:600 13px Segoe UI,sans-serif;cursor:pointer;' +
     'box-shadow:0 4px 14px rgba(0,0,0,.4)';
-  button.addEventListener('click', () => {
-    location.href = 'tabi://add?url=' + encodeURIComponent(location.href);
+  button.addEventListener('click', async () => {
+    const taken = await chrome.runtime.sendMessage({ url: location.href }).catch(() => false);
+    if (!taken) alert('Could not reach Tabi Downloader. Open the app once, then refresh this page.');
   });
   document.documentElement.appendChild(button);
 

@@ -1,9 +1,30 @@
 {
   "manifest_version": 3,
   "name": "Download with Tabi",
-  "version": "0.2.0",
-  "description": "Sends the current video or a link to Tabi Downloader.",
-  "permissions": ["contextMenus"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["content.js"] }]
+  "version": "0.3.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuocWPsU4YjN3wcwoh3jhIwMocji7UbRr2IuIlJXtC3JjKGnMi/jQ3qv9kHMfwQDXNcyt2jv7OsrOBwYh0rORmQZsAPd3mlpKeIlyzoznoAQ45vTFXyKGErEpMsZKmnbKeqom5AhE1y8F65X9WsQZrP9RClxNU34YBPVjGavQh3mRyRk9+lkvV/PAkRjxg+PuG4GjnHm+rvS9Sfit9QFBlB3ZckeR1FcdTc++3mnz9sZHe6pqaMkLevS2GH5Y6VASJN/nSZDFGlBIAOPuouhbYH0q+3pMOezHt1w/OkOrFiRWvRBXcM4/ia81istyEwzdGudgSKOAC9W3rkljVnrkxwIDAQAB",
+  "description": "Sends downloads and videos to Tabi Downloader.",
+  "permissions": [
+    "contextMenus",
+    "downloads",
+    "nativeMessaging",
+    "storage"
+  ],
+  "action": {
+    "default_title": "Tabi: catching downloads (click to turn off)"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ]
 }

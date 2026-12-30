@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Pipes;
+using System.Text.Json;
 using System.Windows;
 using Microsoft.Win32;
 using Tabi.Core;
@@ -15,11 +16,22 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Started by the browser extension: pass the link on and exit without a window.
+        if (e.Args.Any(x => x.StartsWith("chrome-extension://")))
+        {
+            Task.Run(NativeHost.RunAsync).GetAwaiter().GetResult();
+            Shutdown();
+            return;
+        }
+
         // Two copies would write to the same database and part files.
         _single = new Mutex(true, @"Local\TabiDownloader", out var first);
         if (!first)
         {
-            SendToRunningApp(LinkFrom(e.Args));
+            var link0 = LinkFrom(e.Args);
+            var line = link0.Length > 0 ? JsonSerializer.Serialize(new BrowserRequest(link0)) : "";
+            if (!Task.Run(() => NativeHost.SendAsync(line, 3000)).GetAwaiter().GetResult())
+                MessageBox.Show("Tabi Downloader is already running.", "Tabi Downloader");
             Shutdown();
             return;
         }
@@ -34,15 +46,17 @@ public partial class App : Application
         var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "TabiDownloader", "tabi.db");
         _manager = new DownloadManager(new Store(data));
+        Themes.Apply(_manager.Settings.LightTheme);
         var model = new MainViewModel(_manager);
         var window = new MainWindow(model);
+        MainWindow = window;
+        ShutdownMode = ShutdownMode.OnMainWindowClose;   // popups must not keep the app alive
         window.Show();
+        NativeHost.Register(Path.GetDirectoryName(data)!);
         RegisterLinkProtocol();
         _ = ListenAsync(window, model);
-        if (LinkFrom(e.Args) is { Length: > 0 } link) Dispatcher.BeginInvoke(() => model.AddFromBrowser(link));
+        if (LinkFrom(e.Args) is { Length: > 0 } link) Dispatcher.BeginInvoke(() => model.AddFromBrowser(new BrowserRequest(link)));
     }
-
-    private static string PipeName => "TabiDownloader-" + Environment.UserName;
 
     /// <summary>Reads tabi://add?url=... and accepts only web links.</summary>
     private static string LinkFrom(string[] args)
@@ -55,38 +69,27 @@ public partial class App : Application
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri.AbsoluteUri : "";
     }
 
-    private static void SendToRunningApp(string link)
-    {
-        try
-        {
-            using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
-            pipe.Connect(3000);
-            using var writer = new StreamWriter(pipe);
-            writer.WriteLine(link);
-        }
-        catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException)
-        {
-            MessageBox.Show("Tabi Downloader is already running.", "Tabi Downloader");
-        }
-    }
-
     private async Task ListenAsync(Window window, MainViewModel model)
     {
         while (true)
         {
             try
             {
-                using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, 1,
+                using var pipe = new NamedPipeServerStream(NativeHost.PipeName, PipeDirection.In, 1,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await pipe.WaitForConnectionAsync();
                 using var reader = new StreamReader(pipe);
-                var link = await reader.ReadLineAsync();
-                if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
-                window.Activate();
+                var line = await reader.ReadLineAsync();
+                if (string.IsNullOrEmpty(line))
+                {
+                    if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+                    window.Activate();
+                }
                 // Not awaited, so the pipe keeps listening while the dialog is open.
-                if (!string.IsNullOrEmpty(link)) _ = Dispatcher.BeginInvoke(() => model.AddFromBrowser(link));
+                else if (JsonSerializer.Deserialize<BrowserRequest>(line) is { } request)
+                    _ = Dispatcher.BeginInvoke(() => model.AddFromBrowser(request));
             }
-            catch (IOException) { await Task.Delay(500); }
+            catch (Exception e) when (e is IOException or JsonException) { await Task.Delay(500); }
         }
     }
 

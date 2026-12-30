@@ -6,10 +6,14 @@
     <SolidColorBrush x:Key="Bg" Color="#121212"/>
     <SolidColorBrush x:Key="Card" Color="#1E1E1E"/>
     <SolidColorBrush x:Key="Muted" Color="#9AA0A6"/>
+    <SolidColorBrush x:Key="Fg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Input" Color="#2C2D31"/>
+    <SolidColorBrush x:Key="Line" Color="#44464C"/>
+    <SolidColorBrush x:Key="Selected" Color="#3A2424"/>
 
     <Style TargetType="Button">
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="Background" Value="#2C2D31"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="Background" Value="{DynamicResource Input}"/>
         <Setter Property="Padding" Value="16,8"/>
         <Setter Property="Margin" Value="0,0,8,8"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -25,7 +29,7 @@
                             <Setter TargetName="box" Property="Opacity" Value="0.82"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="box" Property="BorderBrush" Value="White"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Fg}"/>
                             <Setter TargetName="box" Property="BorderThickness" Value="1"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -34,12 +38,13 @@
         </Setter>
     </Style>
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{StaticResource Primary}"/>
+        <Setter Property="Background" Value="{DynamicResource Primary}"/>
+        <Setter Property="Foreground" Value="White"/>
     </Style>
 
     <!-- Sidebar entry: Content is the label, Tag is the icon glyph. -->
     <Style x:Key="Nav" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -53,10 +58,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="box" Property="Background" Value="#2C2D31"/>
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource Input}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="box" Property="Background" Value="{StaticResource Primary}"/>
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource Primary}"/>
+                            <Setter Property="Foreground" Value="White"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -65,36 +71,36 @@
     </Style>
 
     <Style TargetType="TextBox">
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="CaretBrush" Value="White"/>
-        <Setter Property="Background" Value="#2C2D31"/>
-        <Setter Property="BorderBrush" Value="#44464C"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
+        <Setter Property="Background" Value="{DynamicResource Input}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="Padding" Value="8,6"/>
     </Style>
     <Style TargetType="PasswordBox">
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="CaretBrush" Value="White"/>
-        <Setter Property="Background" Value="#2C2D31"/>
-        <Setter Property="BorderBrush" Value="#44464C"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
+        <Setter Property="Background" Value="{DynamicResource Input}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="Padding" Value="8,6"/>
     </Style>
 
     <Style x:Key="Label" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="Margin" Value="0,10,0,4"/>
     </Style>
 
     <Style x:Key="StatCard" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Card}"/>
+        <Setter Property="Background" Value="{DynamicResource Card}"/>
         <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="Padding" Value="18"/>
         <Setter Property="Margin" Value="0,0,12,12"/>
     </Style>
 
     <Style TargetType="DataGrid">
-        <Setter Property="Background" Value="{StaticResource Card}"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="RowBackground" Value="{StaticResource Card}"/>
+        <Setter Property="Background" Value="{DynamicResource Card}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="RowBackground" Value="{DynamicResource Card}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="GridLinesVisibility" Value="None"/>
         <Setter Property="HeadersVisibility" Value="Column"/>
@@ -104,8 +110,8 @@
         <Setter Property="RowHeight" Value="38"/>
     </Style>
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{StaticResource Secondary}"/>
-        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Background" Value="{DynamicResource Secondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="Padding" Value="10,8"/>
     </Style>
     <Style TargetType="DataGridCell">
@@ -121,8 +127,8 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="#3A2424"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Background" Value="{DynamicResource Selected}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

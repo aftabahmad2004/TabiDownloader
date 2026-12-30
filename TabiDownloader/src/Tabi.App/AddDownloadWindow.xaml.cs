@@ -14,18 +14,24 @@ public partial class AddDownloadWindow : Window
     private bool _infoFailed;
     private CancellationTokenSource? _lookup;
 
-    public DownloadItem? Result { get; private set; }
+    private readonly BrowserRequest? _browser;
+    private CancellationTokenSource? _tools;
+
+    /// <summary>One item, or many for a playlist.</summary>
+    public List<DownloadItem> Results { get; } = [];
     public bool StartImmediately => StartNowBox.IsChecked == true;
 
-    public AddDownloadWindow(AppSettings settings, string url)
+    public AddDownloadWindow(AppSettings settings, string url, BrowserRequest? browser = null)
     {
         InitializeComponent();
+        _browser = browser;
         FolderBox.Text = settings.DefaultFolder;
         ThreadsBox.Text = settings.DefaultThreads.ToString();
         if (TryParse(url, out _)) UrlBox.Text = url;
+        if (browser?.FileName is { Length: > 0 } suggested) NameBox.Text = FileNames.Sanitize(suggested);
         UrlBox.Focus();
-        Loaded += async (_, _) => { if (TryParse(UrlBox.Text, out var u) && !LooksLikeFile(u)) await AnalyzeAsync(); };
-        Closed += (_, _) => _lookup?.Cancel();
+        Loaded += async (_, _) => { if (browser?.Capture != true && TryParse(UrlBox.Text, out var u) && !LooksLikeFile(u)) await AnalyzeAsync(); };
+        Closed += (_, _) => { _lookup?.Cancel(); _tools?.Cancel(); };
     }
 
     private static bool TryParse(string text, out Uri uri) =>
@@ -40,11 +46,17 @@ public partial class AddDownloadWindow : Window
     {
         if (!TryParse(UrlBox.Text, out var uri)) { Warn("Enter a valid http or https URL."); return; }
         _lookup?.Cancel();
-        var lookup = _lookup = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var lookup = _lookup = new CancellationTokenSource();
         InfoButton.IsEnabled = false;
-        InfoStatus.Text = "Getting video info...";
         try
         {
+            // First use downloads the video tools; that can take a few minutes.
+            _tools ??= new CancellationTokenSource();
+            var progress = new Progress<string>(text => { if (lookup == _lookup) InfoStatus.Text = "Setting up, first time only. " + text; });
+            await MediaService.EnsureToolsAsync(((IProgress<string>)progress).Report, _tools.Token);
+            if (lookup != _lookup) return;
+            lookup.CancelAfter(TimeSpan.FromSeconds(90));
+            InfoStatus.Text = "Getting video info...";
             var info = await MediaService.GetInfoAsync(uri.AbsoluteUri, lookup.Token);
             if (lookup != _lookup) return;
             _info = info;
@@ -54,7 +66,7 @@ public partial class AddDownloadWindow : Window
             QualityBox.ItemsSource = info.Options;
             QualityBox.SelectedIndex = 0;
             MediaPanel.Visibility = Visibility.Visible;
-            InfoStatus.Text = "";
+            InfoStatus.Text = info.Entries.Count > 0 ? $"Playlist: all {info.Entries.Count} videos will be downloaded." : "";
         }
         catch (OperationCanceledException)
         {
@@ -91,6 +103,7 @@ public partial class AddDownloadWindow : Window
             NameBox.Text = _suggested = "";
         }
         // Follow the URL only while the user has not typed their own name.
+        if (_browser?.FileName is not null && NameBox.Text.Length > 0) return;
         if (NameBox.Text != _suggested || !TryParse(UrlBox.Text, out var uri)) return;
         NameBox.Text = _suggested = FileNames.FromUrl(uri);
     }
@@ -109,7 +122,7 @@ public partial class AddDownloadWindow : Window
         if (!long.TryParse(LimitBox.Text, out var limit) || limit < 0) { Warn("Speed limit must be 0 or more."); return; }
 
         // A web page needs its quality chosen first.
-        if (_info is null && !_infoFailed && !LooksLikeFile(uri)) { await AnalyzeAsync(); return; }
+        if (_info is null && !_infoFailed && !LooksLikeFile(uri) && _browser?.Capture != true) { await AnalyzeAsync(); return; }
         var option = _info is null ? null : (MediaOption)QualityBox.SelectedItem;
 
         DateTime? start = null;
@@ -119,22 +132,32 @@ public partial class AddDownloadWindow : Window
             start = parsed;
         }
 
-        Result = new DownloadItem
+        DownloadItem Make(string url, string name) => new()
         {
-            Url = uri.AbsoluteUri,
+            Url = url,
             MediaFormat = option?.Selector,
             AudioFormat = option?.AudioFormat,
             Folder = FolderBox.Text,
-            FileName = string.IsNullOrWhiteSpace(NameBox.Text) ? FileNames.FromUrl(uri) : NameBox.Text,
+            FileName = name,
             Threads = threads,
             SpeedLimit = limit * 1024,
             StartAt = start,
+            Referrer = _browser?.Referrer,
             UserName = UserBox.Text,
             Password = PasswordBox.Password,
             Cookies = CookieBox.Text,
-            UserAgent = AgentBox.Text,
+            UserAgent = string.IsNullOrWhiteSpace(AgentBox.Text) ? _browser?.UserAgent : AgentBox.Text,
             Sha256 = HashBox.Text.Trim(),
         };
+
+        if (_info is { Entries.Count: > 0 })
+            Results.AddRange(_info.Entries.Select(entry =>
+            {
+                var title = FileNames.Sanitize(entry.Title);
+                return Make(entry.Url, title[..Math.Min(title.Length, 150)] + option!.Extension);
+            }));
+        else
+            Results.Add(Make(uri.AbsoluteUri, string.IsNullOrWhiteSpace(NameBox.Text) ? FileNames.FromUrl(uri) : NameBox.Text));
         DialogResult = true;
     }
 

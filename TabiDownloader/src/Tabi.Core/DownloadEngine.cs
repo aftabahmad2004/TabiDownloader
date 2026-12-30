@@ -334,6 +334,7 @@ public sealed class DownloadEngine
             request.Headers.TryAddWithoutValidation("User-Agent",
                 string.IsNullOrWhiteSpace(item.UserAgent) ? "TabiDownloader/0.1" : item.UserAgent);
             request.Headers.TryAddWithoutValidation("Accept-Encoding", "identity");
+            if (!string.IsNullOrEmpty(item.Referrer)) request.Headers.TryAddWithoutValidation("Referer", item.Referrer);
             if (from is not null) request.Headers.Range = new RangeHeaderValue(from, to);
             if (etag is not null) request.Headers.TryAddWithoutValidation("If-Range", etag);
 
